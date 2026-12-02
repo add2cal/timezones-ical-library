@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const zlib = require('node:zlib');
 const esbuild = require('esbuild');
 const ICAL = require(process.argv[2]).default;
 
@@ -99,18 +100,36 @@ function report(dir) {
     console.log(zone, Buffer.byteLength(block), block.split(/\r?\n/).filter((line) => /^(?:RRULE|RDATE)/.test(line)).length, 'recurrence lines');
     console.log(unfolded(block).split(/\r?\n/).filter((line) => /^RRULE/.test(line) && /BYMONTH=(?:3|11)(?:;|$)/.test(line)).join('\n'));
   }
-  return blocks;
+  return { blocks, files: files.length, bytes, observances, maxObservances, maxBytes, maxLineBytes, foldedLines, oversizedLines, rdateFiles, untilFiles, bymonthdayFiles, modelFiles };
 }
+
+const actions = (key, value) => fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+const summarize = (r) => `${r.files} zones, ${r.bytes} B, ${r.observances} obs max ${r.maxObservances}, max file ${r.maxBytes} B, max line ${r.maxLineBytes} B, ${r.foldedLines} folds, ${r.oversizedLines} over 75 B, ${r.modelFiles} modelable`;
 
 if (process.argv[3] === 'baseline') {
   const { tzlib_get_ical_block } = require('..');
   const failures = check('committed static ICS', (zone) => readBlock('demo/public/api', zone)) + check('built npm CJS', (zone) => tzlib_get_ical_block(zone)[0]);
   process.exitCode = failures ? 1 : 0;
+} else if (process.argv[3]) {
+  const [mode, dir] = process.argv.slice(3);
+  const { tzlib_get_ical_block } = require('..');
+  const stat = fs.statSync('src/db/zonesdb.json');
+  const gzip = zlib.gzipSync(fs.readFileSync('dist/cjs/index.js')).length;
+  const coverage = require('../src/db/offset-coverage.json');
+  const staticFailures = check(mode + ' static', (zone) => readBlock(dir, zone));
+  const npmFailures = check(mode + ' built npm CJS', (zone) => tzlib_get_ical_block(zone)[0]);
+  const previous = require('../baseline-coverage.json');
+  const zoneRanges = ({ ranges }) => new Map(ranges.flatMap(([start, end, names]) => names.split('|').map((name) => [name, `${start}/${end}`])));
+  const old = zoneRanges(previous);
+  const now = zoneRanges(coverage);
+  const lost = [...old].filter(([name]) => !now.has(name)).length;
+  const changed = [...old].filter(([name, range]) => now.has(name) && now.get(name) !== range).length;
+  actions(mode + '_bundle', `db ${stat.size} B, CJS gzip ${gzip} B, certified ${now.size}, lost ${lost}, changed ${changed}, mismatches static ${staticFailures} npm ${npmFailures}`);
 } else {
   const defaults = report('default-output');
   const pure = report('pure-output');
-  console.log('zone names only in default/pure:', [...defaults.keys()].filter((name) => !pure.has(name)), [...pure.keys()].filter((name) => !defaults.has(name)));
-  console.log('changed ICS ignoring LAST-MODIFIED:', [...defaults].filter(([name, text]) => normalize(text) !== normalize(pure.get(name) || '')).length);
-  check('default', (zone) => readBlock('default-output', zone));
-  check('pure', (zone) => readBlock('pure-output', zone));
+  const changed = [...defaults.blocks].filter(([name, text]) => normalize(text) !== normalize(pure.blocks.get(name) || '')).length;
+  actions('default_static', summarize(defaults));
+  actions('pure_static', summarize(pure));
+  actions('diff', `${changed} changed, pure RDATE ${pure.rdateFiles}, UNTIL ${pure.untilFiles}, BYMONTHDAY ${pure.bymonthdayFiles}`);
 }

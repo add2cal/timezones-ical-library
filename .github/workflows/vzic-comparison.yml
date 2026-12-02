@@ -19,25 +19,66 @@ jobs:
       - name: Generate with pinned source and vendored vzic
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libglib2.0-dev
+          sudo apt-get install -y --no-install-recommends libglib2.0-dev libical-dev
           mkdir tzdata
           curl --fail --silent --show-error --location https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz -o tzdata2026f.tar.gz
           printf '%s\n' '01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d  tzdata2026f.tar.gz' | sha256sum --check
           tar -xf tzdata2026f.tar.gz -C tzdata
+          curl --fail --silent --show-error --location https://data.iana.org/time-zones/releases/tzcode2026f.tar.gz -o tzcode2026f.tar.gz
+          printf '%s\n' '5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6  tzcode2026f.tar.gz' | sha256sum --check
+          tar -xf tzcode2026f.tar.gz -C tzdata
+          mv tz{data,code}2026f.tar.gz tzdata/
           test "$(cat tzdata/version)" = '2026f'
           make -s -C src/vzic
           src/vzic/vzic --olson-dir tzdata --output-dir default-output > default-generator.log
           src/vzic/vzic --pure --olson-dir tzdata --output-dir pure-output > pure-generator.log
       - name: Compare generated data and check an independent parser
+        id: compare
         run: |
           npm ci
           npm install --prefix "$RUNNER_TEMP/ical-probe" --no-save ical.js@2.2.1
           node scripts/compare-vzic.cjs "$RUNNER_TEMP/ical-probe/node_modules/ical.js"
+          cp src/db/offset-coverage.json baseline-coverage.json
+          for mode in default pure; do
+            cd "$mode-output"
+            ln -s PST8PDT.ics PT.ics
+            ln -s MST7MDT.ics MT.ics
+            ln -s CST6CDT.ics CT.ics
+            ln -s EST5EDT.ics ET.ics
+            cd ..
+            cp -R "$mode-output" src/vzic/output
+            (cd src && node ../scripts/db-generator.js)
+            if [ "$mode" = default ]; then
+              sh scripts/generate-coverage.sh 2026f tzdata src/db/offset-coverage.json
+            else
+              node scripts/certify-offsets.cjs tzdata/source-offsets.json tzdata 2026f src/db/offset-coverage.json
+            fi
+            npm run build:lib-only
+            node scripts/compare-vzic.cjs "$RUNNER_TEMP/ical-probe/node_modules/ical.js" "$mode" "$mode-output"
+            cp src/db/zonesdb.json "$mode-db.json"
+            cp src/db/offset-coverage.json "$mode-coverage.json"
+            rm -r src/vzic/output
+          done
       - uses: actions/upload-artifact@v6
         with:
-          name: vzic-2026f-comparison
+          name: Default - ${{ steps.compare.outputs.default_static }} - ${{ steps.compare.outputs.default_bundle }}
           path: |
             default-output/
+            default-db.json
+            default-coverage.json
+            default-generator.log
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Pure - ${{ steps.compare.outputs.pure_static }} - ${{ steps.compare.outputs.pure_bundle }}
+          path: |
             pure-output/
-            *-generator.log
+            pure-db.json
+            pure-coverage.json
+            pure-generator.log
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Diff - ${{ steps.compare.outputs.diff }}
+          path: baseline-coverage.json
           retention-days: 7
