@@ -1,0 +1,43 @@
+name: Compare vzic output for tzdata 2026f
+
+on:
+  push:
+    branches: [probe/vzic-2026f]
+
+permissions:
+  contents: read
+
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Generate with pinned source and vendored vzic
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libglib2.0-dev
+          mkdir tzdata
+          curl --fail --silent --show-error --location https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz -o tzdata2026f.tar.gz
+          printf '%s\n' '01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d  tzdata2026f.tar.gz' | sha256sum --check
+          tar -xf tzdata2026f.tar.gz -C tzdata
+          test "$(cat tzdata/version)" = '2026f'
+          make -s -C src/vzic
+          src/vzic/vzic --olson-dir tzdata --output-dir default-output > default-generator.log
+          src/vzic/vzic --pure --olson-dir tzdata --output-dir pure-output > pure-generator.log
+      - name: Compare generated data and check an independent parser
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/ical-probe" --no-save ical.js@2.2.1
+          node scripts/compare-vzic.cjs "$RUNNER_TEMP/ical-probe/node_modules/ical.js"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vzic-2026f-comparison
+          path: |
+            default-output/
+            pure-output/
+            *-generator.log
+          retention-days: 7
