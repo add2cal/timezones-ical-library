@@ -199,6 +199,7 @@ Copyright (c) [Jens Kuerschner](https://jekuer.com) (Calendarverse GmbH). Licens
 <details>
 <summary>History (without minor changes and fixes)</summary>
 
+- v3.1 : explicitly guiding edge cases where Microsoft conventions break reality
 - v3.0 : falling back to local libraries for historical offsets; database update (2026f)
 - v2.4 : database update (2026e)
 - v2.3 : artificial time zone aliases PT, MT, CT, ET for convenience
