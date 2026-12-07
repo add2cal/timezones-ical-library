@@ -1,6 +1,6 @@
 {
   "name": "timezones-ical-library",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "tzdataVersion": "2026f",
   "description": "Easy direct access to the most recent official timezone information for iCalendar files via JavaScript/TypeScript",
   "main": "dist/cjs/index.js",
@@ -70,13 +70,13 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "esbuild": "^0.28.2",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-regexp": "^3.3.3",
     "eslint-plugin-security": "^4.2.1",
-    "glob": "^14.0.4",
-    "prettier": "^3.9.10",
+    "glob": "^15.0.2",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }
 }
