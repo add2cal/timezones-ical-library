@@ -2,6 +2,8 @@ import coverage from './db/offset-coverage.json';
 import { bundled_model } from './bundled-offset';
 
 const ranges = new Map(coverage.ranges.flatMap(([start, end, names]) => names.split('|').map((name) => [name, [start, end]] as const)));
+const correctionGroups: Record<string, number[][]> = coverage.corrections;
+const corrections = new Map(Object.entries(correctionGroups).flatMap(([names, intervals]) => names.split('|').map((name) => [name, intervals] as const)));
 const format = (offsetMs: number): string => {
   if (!Number.isFinite(offsetMs)) return '';
   // The public ±HHMM format cannot represent historical sub-minute offsets.
@@ -33,10 +35,11 @@ export function get_offset(timeZone: string, fallbackZone: string, content: stri
     return '';
   }
   wallDate.setUTCHours(hour, minute, 0, 0);
-  const model = bundled_model(content);
-  const bundled = () => format(model?.wall(wallDate.getTime()) ?? NaN);
   const range = ranges.get(timeZone);
-  if (range && isoDate >= range[0] && isoDate < range[1]) {
+  const certified = range && isoDate >= range[0] && isoDate < range[1];
+  const model = bundled_model(content, certified ? corrections.get(timeZone) : undefined);
+  const bundled = () => format(model?.wall(wallDate.getTime()) ?? NaN);
+  if (certified) {
     const result = bundled();
     if (result) return result;
   }

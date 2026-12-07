@@ -40,6 +40,18 @@ import importedCode from "@assets/sample-ics-code.ics?raw";
         You will receive an array, holding the VTIMEZONE block first, and the TZID line (additionally) second. The latter one is needed for any further time statement.<br />
         Include this into your further iCal data to come up with a complete ics file.
       </p>
+      <aside class="my-4 border-l-4 border-amber-500 pl-4">
+        <p>
+          <strong>Time zone accuracy in .ics files</strong>
+        </p>
+        <p>
+          We simplify the time zone block to follow Microsoft's Outlook import conventions. In Havana, Jerusalem, Cairo, Nuuk, Scoresbysund, Santiago, Gaza and Hebron, including their aliases, events can appear an hour off around some daylight-saving changes. Jerusalem's block starts daylight saving a week late in March 2028. Cuba skips two transitions, so Havana's block is off for 133 days across
+          2026-2027.
+        </p>
+        <p>
+          For a one-off event, use <code>tzlib_get_offset</code> to convert the start and end to UTC. The offset function includes corrections from IANA.
+        </p>
+      </aside>
       <p>A final constellation could look like this:</p>
       <Code code={importedCode} lang="text" mark="TZID=America/New_York" ins={[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]} />
       <h4>Get a specific offset</h4>

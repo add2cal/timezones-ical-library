@@ -129,6 +129,30 @@ async function main() {
         assert.equal(api.tzlib_get_offset('America/New_York', '2021-07-01', '12:00'), '-0400', `covered ignores ${mode} Intl`);
         assert.equal(api.tzlib_get_offset('America/Sao_Paulo', '2021-01-01', '12:00'), '-0300', 'formerly-DST coverage');
         assert.equal(api.tzlib_get_offset('Pacific/Chatham', '2021-09-26', '02:45'), '+1345', 'transition minutes and gap');
+        // Pinned 2026f wall times, including skipped, shifted, and additional transitions.
+        for (const [zone, date, time, expected] of [
+          ['America/Havana', '2026-11-01', '01:30', '-0400'],
+          ['Cuba', '2027-03-13', '23:59', '-0400'],
+          ['Cuba', '2027-11-07', '00:30', '-0400'], // real fold, earlier instant
+          ['Cuba', '2027-11-07', '01:00', '-0500'],
+          ['Asia/Jerusalem', '2028-03-24', '01:59', '+0200'],
+          ['Asia/Jerusalem', '2028-03-24', '02:00', '+0300'], // real gap
+          ['Asia/Tel_Aviv', '2028-03-25', '12:00', '+0300'],
+          ['Israel', '2028-03-31', '01:59', '+0300'],
+          ['Africa/Cairo', '2030-10-31', '23:30', '+0300'], // fold across month end
+          ['Egypt', '2030-11-01', '00:00', '+0200'],
+          ['America/Nuuk', '2029-03-24', '23:00', '-0100'], // 01:00 UTC next day
+          ['America/Scoresbysund', '2029-03-27', '12:00', '-0100'],
+          ['America/Santiago', '2029-04-04', '12:00', '-0300'],
+          ['Chile/Continental', '2030-09-04', '12:00', '-0400'],
+          ['America/Rainy_River', '2027-01-01', '12:00', '-0600'], // same exported block as Winnipeg
+          ['America/Winnipeg', '2027-01-01', '12:00', '-0500'],
+          ['Africa/Casablanca', '2026-03-01', '12:00', '+0000'], // omitted change in a fixed-offset block
+          ['Asia/Gaza', '2040-09-10', '12:00', '+0200'],
+          ['Asia/Hebron', '2040-10-21', '12:00', '+0300'],
+        ]) {
+          assert.equal(api.tzlib_get_offset(zone, date, time), expected, `${zone} ${date} ${time} with ${mode} Intl`);
+        }
         assert.deepEqual(calls, [], 'certified bundled dates must never consult Intl');
         if (mode === 'stale') {
           assert.equal(api.tzlib_get_offset('Africa/Bangui', '1915-01-01', '12:00'), '+0100');

@@ -1,6 +1,7 @@
 // Interpret only the compact, annual recurrence subset emitted by this database.
 // DTSTART's artificial year is deliberately NOT a claim about historical coverage.
-export function bundled_model(content: string) {
+// Corrections are sorted [inclusive UTC start, exclusive end, offset] triples in milliseconds.
+export function bundled_model(content: string, corrections: number[][] = []) {
   const blocks = [...content.matchAll(/BEGIN:(STANDARD|DAYLIGHT)<br>(.*?)END:\1/g)];
   if (!blocks.length) return undefined;
   const rules: { from: number; to: number; month: number; nth: number; weekday: number; hour: number; minute: number; second: number; recurring: boolean }[] = [];
@@ -26,8 +27,8 @@ export function bundled_model(content: string) {
   }
   // Mixing fixed and recurring components is not an extrapolatable model.
   if (rules.length > 1 && rules.some((rule) => !rule.recurring)) return undefined;
-  const offsets = [...new Set(rules.map((rule) => rule.to))];
-  const transitions = (firstYear: number, lastYear: number): [number, number][] => {
+  const offsets = [...new Set([...rules.map((rule) => rule.to), ...corrections.map((interval) => interval[2])])];
+  const ruleTransitions = (firstYear: number, lastYear: number): [number, number][] => {
     const events: [number, number][] = [];
     for (let year = firstYear; year <= lastYear; year++) {
       for (const rule of rules) {
@@ -49,15 +50,33 @@ export function bundled_model(content: string) {
     return events.sort((a, b) => a[0] - b[0]);
   };
   const at = (instant: number): number => {
+    const correction = corrections.find(([start, end]) => start <= instant && instant < end);
+    if (correction) return correction[2];
     if (rules.length === 1 && !rules[0].recurring) return rules[0].to;
     const year = new Date(instant).getUTCFullYear();
-    const events = transitions(year - 2, year + 1);
+    const events = ruleTransitions(year - 2, year + 1);
     let result = NaN;
     for (const [when, to] of events) {
       if (when > instant) break;
       result = to;
     }
     return result;
+  };
+  const transitions = (firstYear: number, lastYear: number): [number, number][] => {
+    const events = ruleTransitions(firstYear, lastYear);
+    if (!corrections.length) return events;
+    const boundaries = new Set(events.map(([when]) => when));
+    for (const [start, end] of corrections) {
+      for (const when of [start, end]) {
+        const year = new Date(when).getUTCFullYear();
+        if (year >= firstYear && year <= lastYear) boundaries.add(when);
+      }
+    }
+    // An interval can introduce a real change or cancel a rule's invented one.
+    return [...boundaries]
+      .sort((a, b) => a - b)
+      .filter((when) => at(when - 1) !== at(when))
+      .map((when) => [when, at(when)]);
   };
   const wall = (instant: number): number => {
     const matches = offsets.filter((candidate) => at(instant - candidate) === candidate);

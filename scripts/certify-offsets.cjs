@@ -18,10 +18,14 @@ const expand = (text) => {
   for (const [short, full] of Object.entries({ '<n>': '<br>', '<bs>': 'BEGIN:STANDARD', '<es>': 'END:STANDARD', '<bd>': 'BEGIN:DAYLIGHT', '<ed>': 'END:DAYLIGHT', '<of>': 'TZOFFSETFROM:', '<ot>': 'TZOFFSETTO:', '<s>': 'DTSTART:', '<r>': 'RRULE:', '<tz>': 'TZNAME:' })) text = text.replaceAll(short, full);
   return text;
 };
-const models = db.details.map((detail) => bundled_model(expand(detail)));
+const contents = db.details.map(expand);
+const models = contents.map((content) => bundled_model(content));
 const start = Date.UTC(1800, 0, 1);
 const end = Date.UTC(2101, 0, 1);
 const day = 86400000;
+// Include the two-day UTC guard needed to certify local dates starting in 2020.
+const correctionStart = Date.UTC(2020, 0, 1) - 2 * day;
+const correctionGroups = new Map();
 const groups = new Map();
 const unresolved = [];
 let certified = 0;
@@ -40,13 +44,37 @@ function walk(node, prefix = '') {
       continue;
     }
     const bundleEvents = model.transitions(1798, 2101).filter(([when]) => when >= start && when < end);
-    const boundaries = [...new Set([start, end, ...points.map(([when]) => when), ...bundleEvents.map(([when]) => when)])].sort((a, b) => a - b);
-    let lastMismatchEnd = start;
+    const boundaries = [...new Set([start, correctionStart, end, ...points.map(([when]) => when), ...bundleEvents.map(([when]) => when)])].sort((a, b) => a - b);
+    const intervals = [];
     let sourceIndex = 0;
+    for (let i = boundaries.indexOf(correctionStart); i < boundaries.length - 1; i++) {
+      const when = boundaries[i];
+      while (sourceIndex + 1 < points.length && points[sourceIndex + 1][0] <= when) sourceIndex++;
+      const offset = points[sourceIndex][1];
+      if (model.at(when) === offset) continue;
+      const previous = intervals.at(-1);
+      if (previous && previous[1] === when && previous[2] === offset) previous[1] = boundaries[i + 1];
+      else intervals.push([when, boundaries[i + 1], offset]);
+    }
+    let corrected = model;
+    if (intervals.length) {
+      const key = JSON.stringify(intervals);
+      if (!correctionGroups.has(key)) correctionGroups.set(key, []);
+      correctionGroups.get(key).push(name);
+      corrected = bundled_model(contents[entry[1]], intervals);
+    }
+
+    // Every correction endpoint is already in this union. Verify the actual
+    // runtime evaluator on every constant-offset partition before certifying.
+    let lastMismatchEnd = start;
+    sourceIndex = 0;
     for (let i = 0; i < boundaries.length - 1; i++) {
       const when = boundaries[i];
       while (sourceIndex + 1 < points.length && points[sourceIndex + 1][0] <= when) sourceIndex++;
-      if (model.at(when) !== points[sourceIndex][1]) lastMismatchEnd = boundaries[i + 1];
+      if (corrected.at(when) !== points[sourceIndex][1]) {
+        if (when >= correctionStart) throw new Error('Source offset correction failed for ' + name + ' at ' + new Date(when).toISOString());
+        lastMismatchEnd = boundaries[i + 1];
+      }
     }
     // Certify only a continuous matching tail. Two days on either side keep
     // wall-time candidates (including gaps/folds and date-line jumps) inside it.
@@ -64,6 +92,7 @@ function walk(node, prefix = '') {
 }
 walk(db.db);
 const digest = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const corrections = Object.fromEntries([...correctionGroups].map(([intervals, names]) => [names.sort().join('|'), JSON.parse(intervals)]));
 const data = {
   tzdataVersion: version,
   source: `https://data.iana.org/time-zones/releases/tzdata${version}.tar.gz`,
@@ -73,6 +102,8 @@ const data = {
   configuration: `zic ${version}; PACKRATDATA=backzone; PACKRATLIST=; UTC exact-transition partition comparison 1800-01-01/2101-01-01; two-day wall-time margins`,
   databaseSha256: digest('src/db/zonesdb.json'),
   evaluatorSha256: digest('src/bundled-offset.ts'),
+  correctionsSha256: crypto.createHash('sha256').update(JSON.stringify(corrections)).digest('hex'),
+  corrections,
   ranges: [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([range, names]) => [...range.split('/'), names.sort().join('|')]),
   uncertified: unresolved.sort(),
 };
