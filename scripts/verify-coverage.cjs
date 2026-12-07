@@ -18,6 +18,7 @@ function verifyCoverage(root = process.cwd()) {
     !/^[a-f0-9]{64}$/.test(coverage.codeSha256)
   )
     throw new Error('Offset coverage must be recertified: IANA version/provenance');
+  if (!coverage.corrections || crypto.createHash('sha256').update(JSON.stringify(coverage.corrections)).digest('hex') !== coverage.correctionsSha256) throw new Error('Offset coverage must be recertified: source corrections');
   for (const [file, expected] of [
     ['src/db/zonesdb.json', coverage.databaseSha256],
     ['src/bundled-offset.ts', coverage.evaluatorSha256],

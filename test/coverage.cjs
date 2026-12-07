@@ -26,9 +26,23 @@ try {
     assert.match(build.stderr, /Offset coverage must be recertified/);
     fs.writeFileSync(destination, original);
   }
+  const coveragePath = path.join(root, 'src/db/offset-coverage.json');
+  const tampered = JSON.parse(fs.readFileSync(coveragePath, 'utf8'));
+  tampered.corrections = { UTC: [[0, 1000, 3600000]] };
+  fs.writeFileSync(coveragePath, JSON.stringify(tampered));
+  assert.throws(() => verifyCoverage(root), /recertified: source corrections/);
+
   const source = path.join(root, 'partitions.json');
   const output = path.join(root, 'coverage.json');
-  fs.writeFileSync(source, JSON.stringify({ version: '2027a', zones: {} }));
+  const first = Date.UTC(2026, 2, 1);
+  const last = Date.UTC(2026, 3, 1);
+  const points = [
+    [Date.UTC(1800, 0, 1), 0],
+    [first, 3600000],
+    [last - 1000, 3600000],
+    [last, 0],
+  ];
+  fs.writeFileSync(source, JSON.stringify({ version: '2027a', zones: { UTC: points, 'Etc/UTC': points } }));
   fs.writeFileSync(path.join(root, 'tzdata2027a.tar.gz'), 'data fixture');
   fs.writeFileSync(path.join(root, 'tzcode2027a.tar.gz'), 'code fixture');
   fs.writeFileSync(path.join(root, 'version'), '2027a\n');
@@ -36,6 +50,7 @@ try {
   const generated = certify('2027a');
   assert.equal(generated.status, 0, generated.stderr);
   const metadata = JSON.parse(fs.readFileSync(output, 'utf8'));
+  assert.deepEqual(metadata.corrections, { 'Etc/UTC|UTC': [[first, last, 3600000]] }, 'merge adjacent source partitions and share identical per-name corrections');
   assert.equal(metadata.tzdataVersion, '2027a');
   assert.equal(metadata.source, 'https://data.iana.org/time-zones/releases/tzdata2027a.tar.gz');
   assert.equal(metadata.code, 'https://data.iana.org/time-zones/releases/tzcode2027a.tar.gz');

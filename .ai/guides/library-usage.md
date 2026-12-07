@@ -78,7 +78,7 @@ offset calculation failed: date misspelled [-> YYYY-MM-DD]
 offset calculation failed: time misspelled [-> hh:mm]
 ```
 
-Offset lookup prefers bundled rules only within the requested name's source-certified date range (inclusive start, exclusive end, recorded in `src/db/offset-coverage.json`). Outside that range it uses requested-name `Intl.DateTimeFormat` history. If Intl is missing, rejects the name or fails, bundled recurrence extrapolation is best effort, not guaranteed historical accuracy. Folds select the earlier instant; gaps use the offset after the forward jump. Host-local timezone arithmetic is not used.
+Offset lookup uses bundled rules with per-name IANA offset corrections within the requested name's source-certified date range (inclusive start, exclusive end, recorded in `src/db/offset-coverage.json`). Outside that range it uses requested-name `Intl.DateTimeFormat` history. If Intl is missing, rejects the name or fails, bundled recurrence extrapolation is best effort, not guaranteed historical accuracy. Folds select the earlier instant; gaps use the offset after the forward jump. Host-local timezone arithmetic is not used.
 
 An IANA alias keeps its requested-name runtime history rather than borrowing its bundled VTIMEZONE identity. Only library-defined PT/MT/CT/ET may fall back to their mapped cities (Los Angeles/Denver/Chicago/New York) for Intl history. Supported names still come from the bundled library; an arbitrary ICU-supported name does not bypass validation.
 
