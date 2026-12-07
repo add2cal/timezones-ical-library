@@ -85,6 +85,9 @@ You will receive an array, holding the VTIMEZONE block first, and the TZID line 
 
 Include this into your iCal data to come up with a complete ics file.
 
+> [!WARNING]
+> The npm and static `.ics` blocks simplify daylight-saving rules to fit Microsoft's documented Outlook import conventions. In Havana, Jerusalem, Cairo, Nuuk, Scoresbysund, Santiago, Gaza and Hebron (including their aliases), a calendar following the block can be an hour off around certain transitions. For example, Jerusalem's block starts daylight saving a week late in March 2028. Havana's block gives the wrong offset for 133 days across 2026-2027 because Cuba skips two transitions. For a one-off event, use `tzlib_get_offset` to convert its start and end to UTC. [Microsoft's timezone recurrence rules](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcical/9b81b753-23fc-4635-a4f0-16445897d22b)
+
 A final constellation could look like this:
 
 ```diff
@@ -135,7 +138,7 @@ For example, you can provide _tzName_ `'Europe/Berlin'`, _isoDate_ `'2023-05-23'
 The date and time describe a **local wall-clock time in the requested zone**, not a UTC instant or the host's local time. The result remains a signed `±HHMM` string. Invalid zone names, impossible dates and invalid times return `''`; malformed dates/times retain their explicit console diagnostics. Dates must use `YYYY-MM-DD` (years `0001` through `9999`) and times `HH:mm` (`00:00` through `23:59`). Historical offsets containing seconds are truncated toward zero to whole minutes because this API cannot represent seconds.
 
 > [!NOTE]
-> Certified dates use bundled rules. Outside those ranges, historical timezone offsets may vary with your browser or runtime IANA timezone data, especially if it is outdated. When historical runtime support is unavailable, bundled-rule fallback is best effort and may differ from historical rules.
+> Certified dates use bundled rules with corrections generated from IANA transitions. In tzdata 2026f, all supported names have coverage from January 1, 2020 through December 29, 2100, inclusive. Many names also have earlier coverage. Outside those ranges, historical timezone offsets may vary with your browser or runtime IANA timezone data, especially if it is outdated. When historical runtime support is unavailable, bundled-rule fallback is best effort and may differ from historical rules.
 
 <br /><br />
 
@@ -196,6 +199,7 @@ Copyright (c) [Jens Kuerschner](https://jekuer.com) (Calendarverse GmbH). Licens
 <details>
 <summary>History (without minor changes and fixes)</summary>
 
+- v3.1 : explicitly guiding edge cases where Microsoft conventions break reality
 - v3.0 : falling back to local libraries for historical offsets; database update (2026f)
 - v2.4 : database update (2026e)
 - v2.3 : artificial time zone aliases PT, MT, CT, ET for convenience
