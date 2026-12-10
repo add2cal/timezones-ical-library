@@ -9,19 +9,18 @@ link() {
 }
 
 if [ "${2:-}" != pages ]; then
-  for pair in PT:PST8PDT MT:MST7MDT CT:CST6CDT ET:EST5EDT; do
-    # Keep the existing policy if vzic already supplies the abbreviation.
+  for pair in PT:PST8PDT MT:MST7MDT CT:CST6CDT ET:EST5EDT \
+    IST:Asia/Kolkata NPT:Asia/Kathmandu IDT:Asia/Jerusalem UTC+0:Etc/GMT UTC-0:Etc/GMT; do
     alias_name=${pair%%:*}
     target=${pair#*:}
-    if [ -f "$target.ics" ] && [ ! -e "$alias_name.ics" ]; then
-      link "$alias_name" "$target"
-    fi
+    # The original abbreviations are optional; leave any vzic entries intact.
+    case "$alias_name" in
+      PT|MT|CT|ET)
+        if [ ! -f "$target.ics" ] || [ -e "$alias_name.ics" ]; then continue; fi
+        ;;
+    esac
+    link "$alias_name" "$target"
   done
-  link IST Asia/Kolkata
-  link NPT Asia/Kathmandu
-  link IDT Asia/Jerusalem
-  link UTC+0 Etc/GMT
-  link UTC-0 Etc/GMT
   # POSIX Etc/GMT names use the opposite sign from UTC offsets.
   hour=1
   while [ "$hour" -le 14 ]; do
