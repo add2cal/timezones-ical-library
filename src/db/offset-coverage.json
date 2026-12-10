@@ -5,7 +5,7 @@
   "code": "https://data.iana.org/time-zones/releases/tzcode2026f.tar.gz",
   "codeSha256": "5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6",
   "configuration": "zic 2026f; PACKRATDATA=backzone; PACKRATLIST=; UTC exact-transition partition comparison 1800-01-01/2101-01-01; two-day wall-time margins",
-  "databaseSha256": "cf5f1b2a34f68202c1e11f9f2056a9d0425d0d3fed9620e7de89b5de868535d7",
+  "databaseSha256": "134abc441211e9f1b6bc14ac089f328100f49e3a4c3a69e526763b4ebb63ae33",
   "evaluatorSha256": "5ab5f30fd2d3454757d445e1006f4485556b82100ca09886ede0fa0c0df15f73",
   "correctionsSha256": "937c2e30189b31f5794e33575aa9d2568d7e24d1395f4e8f1c9b3bffbf1050ea",
   "corrections": {
@@ -3641,5 +3641,42 @@
       "Africa/Casablanca|Africa/El_Aaiun|Africa/Juba|America/Chihuahua|America/Dawson|America/Edmonton|America/Godthab|America/Inuvik|America/Nuuk|America/Ojinaga|America/Rainy_River|America/Scoresbysund|America/Vancouver|America/Whitehorse|America/Winnipeg|America/Yellowknife|Antarctica/Casey|Antarctica/Vostok|Asia/Almaty|Asia/Amman|Asia/Damascus|Asia/Kashgar|Asia/Qostanay|Atlantic/Jan_Mayen|Canada/Central|Canada/Mountain|Canada/Pacific|Canada/Yukon|Europe/Tiraspol|Europe/Volgograd|Pacific/Apia|Pacific/Enderbury|Pacific/Fiji"
     ]
   ],
-  "uncertified": []
+  "uncertified": [
+    "GMT+0530",
+    "GMT+0545",
+    "IDT",
+    "IST",
+    "NPT",
+    "UTC+0",
+    "UTC+05:45",
+    "UTC+1",
+    "UTC+10",
+    "UTC+11",
+    "UTC+12",
+    "UTC+13",
+    "UTC+14",
+    "UTC+2",
+    "UTC+3",
+    "UTC+4",
+    "UTC+5",
+    "UTC+5:30",
+    "UTC+5:45",
+    "UTC+6",
+    "UTC+7",
+    "UTC+8",
+    "UTC+9",
+    "UTC-0",
+    "UTC-1",
+    "UTC-10",
+    "UTC-11",
+    "UTC-12",
+    "UTC-2",
+    "UTC-3",
+    "UTC-4",
+    "UTC-5",
+    "UTC-6",
+    "UTC-7",
+    "UTC-8",
+    "UTC-9"
+  ]
 }

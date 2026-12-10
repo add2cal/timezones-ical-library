@@ -29,9 +29,13 @@ fs.writeFileSync(output, JSON.stringify({tzdataVersion: version}));
 `,
   );
   write('scripts/db-generator.js', fs.readFileSync('scripts/db-generator.js', 'utf8'));
+  write('scripts/tz-aliases.sh', fs.readFileSync('scripts/tz-aliases.sh', 'utf8'));
   fs.symlinkSync(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
   write('src/vzic/fixture.ics', fs.readFileSync('demo/public/api/GMT0.ics', 'utf8').replace(/\r?\n/g, '\r\n'));
-  write('src/vzic/vzic', '#!/bin/sh\nmkdir -p output/Nested\ntouch output/zones.h output/zones.tab\ncp fixture.ics output/Test.ics\nln -s Test.ics output/Alias.ics\nln -s ../Test.ics output/Nested/Alias.ics\n', true);
+  write('src/vzic/vzic', '#!/bin/sh\nmkdir -p output/Nested\ntouch output/zones.h output/zones.tab\ncp -R "$FIXTURES/targets/." output/\ncp fixture.ics output/Test.ics\nln -s Test.ics output/Alias.ics\nln -s ../Test.ics output/Nested/Alias.ics\n', true);
+  for (const zone of ['Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Jerusalem', 'Etc/GMT', ...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`)]) {
+    write(`fixtures/targets/${zone}.ics`, fs.readFileSync(`demo/public/api/${zone}.ics`, 'utf8').replace(/\r?\n/g, '\r\n'));
+  }
   write('bin/uname', '#!/bin/sh\necho Linux\n', true);
   write('bin/id', '#!/bin/sh\necho 0\n', true);
   write('bin/sudo', '#!/bin/sh\necho "unexpected sudo" >&2; exit 90\n', true);
@@ -93,9 +97,11 @@ fs.writeFileSync(output, JSON.stringify({tzdataVersion: version}));
   assert.equal(fs.lstatSync(path.join(root, 'demo/public/api/Nested/Alias.ics')).isSymbolicLink(), false);
   assert.equal(fs.readFileSync(path.join(root, 'demo/public/api/Nested/Alias.ics'), 'utf8'), fs.readFileSync(path.join(root, 'demo/public/api/Test.ics'), 'utf8'));
   const database = fs.readFileSync(path.join(root, 'src/db/zonesdb.json'), 'utf8');
-  assert.deepEqual(Object.keys(JSON.parse(database).db), ['Alias', 'Nested', 'Test']);
+  assert.ok(JSON.parse(database).db['UTC+2'], 'fixed aliases are generated into the compact database');
+  assert.ok(JSON.parse(database).db['UTC+5:30'], 'fractional aliases are generated into the compact database');
   const overview = fs.readFileSync(path.join(root, 'demo/public/api/zones.json'), 'utf8');
-  assert.deepEqual(JSON.parse(overview), ['Alias', 'Nested/Alias', 'Test']);
+  assert.ok(JSON.parse(overview).includes('Nested/Alias'));
+  assert.ok(JSON.parse(overview).includes('IDT'), 'Jerusalem alias is generated into the catalog');
   const repeated = run();
   assert.equal(repeated.status, 0, repeated.stdout + repeated.stderr);
   assert.equal(fs.readFileSync(path.join(root, 'src/db/zonesdb.json'), 'utf8'), database);

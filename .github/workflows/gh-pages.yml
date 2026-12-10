@@ -33,6 +33,8 @@ jobs:
         run: bash ./scripts/set-version-in-demo.sh
       - name: Build
         run: npm run build
+      - name: Materialize fractional UTC paths
+        run: sh scripts/tz-aliases.sh demo/dist/api pages
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

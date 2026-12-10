@@ -43,6 +43,7 @@ Host/privilege dispatch is covered by Linux-executed stubs, not a complete macOS
 - The certifier stores differing UTC intervals for modern wall dates (from 2020) inside the coverage file. It compares the corrected runtime evaluator against the same source partitions before writing coverage.
 - Only per-requested-name continuous matching tails are certified, with two-day wall-time margins and a finite exclusive end. Missing or unresolved histories remain uncertified. Metadata includes source URLs/archive hashes, database/evaluator hashes and the selected release.
 - Certification is staged inside `src/vzic/tzdata/` before cleanup. Symlinks are converted to actual API files and `demo/public/api/` is replaced. Coverage is then moved into `src/db/`, `tzdataVersion` is recorded, and extracted sources are removed after success.
+- Colon-bearing UTC names are in the generated database and catalog, but their ICS filenames cannot be committed portably. To produce the same files as the Pages artifact locally on a colon-capable filesystem, run `sh scripts/tz-aliases.sh demo/dist/api pages` after the demo build.
 - Ordinary PR builds/tests verify committed coverage offline. They do not download IANA archives or regenerate source certification. Coverage reflects that release, not future legislation or a freshness guarantee.
 
 ## Failure and Retry

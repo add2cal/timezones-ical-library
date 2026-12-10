@@ -19,7 +19,7 @@ export type IsoTime = string;
 /**
  * Returns the VTIMEZONE block for a given time zone.
  *
- * @param tzName - IANA time zone name (e.g. `Europe/Berlin`).
+ * @param tzName - Supported time zone name (e.g. `Europe/Berlin` or `UTC+2`).
  * @param jsonType - When `true`, returns a JSON string instead of an array.
  * @returns
  * - When `jsonType` is `false` or omitted: a tuple-like array
@@ -31,7 +31,8 @@ export function tzlib_get_ical_block(tzName: string, jsonType: false): string[] 
 export function tzlib_get_ical_block(tzName: string, jsonType: true): JsonString<[string, string]>;
 
 /**
- * Returns the timezone offset for a local wall-clock date and time using source-certified
+ * Library-defined fixed offsets always use their bundled rules. For IANA names, returns
+ * the offset for a local wall-clock date and time using source-certified
  * bundled rules, then historical runtime Intl outside that coverage, then best-effort
  * bundled extrapolation if runtime support is unavailable.
  * Repeated times select the earlier instant; nonexistent times use the post-jump offset.
@@ -39,7 +40,7 @@ export function tzlib_get_ical_block(tzName: string, jsonType: true): JsonString
  * inaccurate; runtime tzdata is required for reliable history outside certified coverage.
  * This does not change the historical limitations of exported VTIMEZONE blocks.
  *
- * @param tzName - IANA time zone name (e.g. `America/New_York`).
+ * @param tzName - Supported time zone name (e.g. `America/New_York` or `UTC+5:30`).
  * @param isoDate - Date in `YYYY-MM-DD` format.
  * @param isoTime - Time in `hh:mm` (24-hour) format.
  * @returns
@@ -49,7 +50,7 @@ export function tzlib_get_ical_block(tzName: string, jsonType: true): JsonString
 export function tzlib_get_offset(tzName: string, isoDate: IsoDate, isoTime: IsoTime): string;
 
 /**
- * Returns the full list of supported IANA time zone names.
+ * Returns all supported time zone names, including library-defined aliases.
  *
  * @param jsonType - When `true`, returns a JSON string instead of an array.
  * @returns
