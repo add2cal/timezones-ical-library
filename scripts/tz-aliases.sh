@@ -19,6 +19,7 @@ if [ "${2:-}" != pages ]; then
   done
   link IST Asia/Kolkata
   link NPT Asia/Kathmandu
+  link IDT Asia/Jerusalem
   link UTC+0 Etc/GMT
   link UTC-0 Etc/GMT
   # POSIX Etc/GMT names use the opposite sign from UTC offsets.

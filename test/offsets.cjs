@@ -85,6 +85,12 @@ async function main() {
     assert.equal(api.tzlib_get_offset('NPT', '1985-12-31', '23:59'), '+0530');
     assert.equal(api.tzlib_get_offset('NPT', '1986-01-01', '00:15'), '+0545');
     assert.equal(api.tzlib_get_offset('NPT', '2026-07-01', '12:00'), '+0545');
+    assert.ok(api.tzlib_get_timezones().includes('IDT'), `${name}: catalog lists IDT`);
+    assert.deepEqual(api.tzlib_get_ical_block('IDT'), api.tzlib_get_ical_block('Asia/Jerusalem'));
+    for (const [date, expected] of [['2026-01-01', '+0200'], ['2026-07-01', '+0300']]) {
+      assert.equal(api.tzlib_get_offset('IDT', date, '12:00'), expected);
+      assert.equal(api.tzlib_get_offset('IDT', date, '12:00'), api.tzlib_get_offset('Asia/Jerusalem', date, '12:00'));
+    }
     const originalError = console.error;
     console.error = () => {};
     try {
@@ -165,6 +171,7 @@ async function main() {
         for (const [alias, target, date] of [
           ['IST', 'Asia/Kolkata', '1900-01-01'],
           ['NPT', 'Asia/Kathmandu', '1985-12-31'],
+          ['IDT', 'Asia/Jerusalem', '2000-01-01'],
         ]) {
           calls = [];
           assert.equal(api.tzlib_get_offset(alias, date, '12:00'), api.tzlib_get_offset(target, date, '12:00'), `${alias} matches ${target} with ${mode} Intl`);

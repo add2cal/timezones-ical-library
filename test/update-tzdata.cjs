@@ -33,7 +33,7 @@ fs.writeFileSync(output, JSON.stringify({tzdataVersion: version}));
   fs.symlinkSync(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
   write('src/vzic/fixture.ics', fs.readFileSync('demo/public/api/GMT0.ics', 'utf8').replace(/\r?\n/g, '\r\n'));
   write('src/vzic/vzic', '#!/bin/sh\nmkdir -p output/Nested\ntouch output/zones.h output/zones.tab\ncp -R "$FIXTURES/targets/." output/\ncp fixture.ics output/Test.ics\nln -s Test.ics output/Alias.ics\nln -s ../Test.ics output/Nested/Alias.ics\n', true);
-  for (const zone of ['Asia/Kolkata', 'Asia/Kathmandu', 'Etc/GMT', ...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`)]) {
+  for (const zone of ['Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Jerusalem', 'Etc/GMT', ...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`)]) {
     write(`fixtures/targets/${zone}.ics`, fs.readFileSync(`demo/public/api/${zone}.ics`, 'utf8').replace(/\r?\n/g, '\r\n'));
   }
   write('bin/uname', '#!/bin/sh\necho Linux\n', true);
@@ -101,6 +101,7 @@ fs.writeFileSync(output, JSON.stringify({tzdataVersion: version}));
   assert.ok(JSON.parse(database).db['UTC+5:30'], 'fractional aliases are generated into the compact database');
   const overview = fs.readFileSync(path.join(root, 'demo/public/api/zones.json'), 'utf8');
   assert.ok(JSON.parse(overview).includes('Nested/Alias'));
+  assert.ok(JSON.parse(overview).includes('IDT'), 'Jerusalem alias is generated into the catalog');
   const repeated = run();
   assert.equal(repeated.status, 0, repeated.stdout + repeated.stderr);
   assert.equal(fs.readFileSync(path.join(root, 'src/db/zonesdb.json'), 'utf8'), database);
