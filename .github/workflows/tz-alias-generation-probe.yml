@@ -1,0 +1,47 @@
+name: Generate aliases with pinned tzdata
+
+on:
+  push:
+    branches: [probe/tz-alias-generation]
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Generate and certify from IANA 2026f
+        run: |
+          sh scripts/update-tzdata.sh 2026f
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const {execFileSync} = require('node:child_process');
+          const before = JSON.parse(execFileSync('git', ['show', 'HEAD:src/db/offset-coverage.json']));
+          const after = require('./src/db/offset-coverage.json');
+          for (const key of ['tzdataVersion', 'sourceSha256', 'codeSha256', 'ranges', 'corrections', 'evaluatorSha256']) assert.deepEqual(after[key], before[key], key);
+          assert.ok(before.uncertified.every(name => after.uncertified.includes(name)));
+          const api = 'demo/public/api/';
+          const normalize = s => s.replace(/\r/g, '').replace(/^LAST-MODIFIED:.*$/gm, '');
+          const paths = execFileSync('git', ['ls-files', '-z', api], {encoding: 'utf8'}).split('\0').filter(path => path.endsWith('.ics'));
+          for (const path of paths) assert.equal(normalize(fs.readFileSync(path, 'utf8')), normalize(execFileSync('git', ['show', `HEAD:${path}`], {encoding: 'utf8'})), path);
+          console.log(`Compared ${paths.length} pre-existing ICS files ignoring generation timestamps`);
+          NODE
+          npm test
+      - name: Package generated changes
+        run: |
+          # Keep existing API files byte-for-byte; only generation timestamps changed.
+          git ls-files -z -- 'demo/public/api/*.ics' | git restore --pathspec-from-file=- --pathspec-file-nul
+          git add -- src/db demo/public/api
+          git diff --cached --binary > "$RUNNER_TEMP/generated.patch"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: generated-tz-aliases
+          path: ${{ runner.temp }}/generated.patch
+          retention-days: 7
