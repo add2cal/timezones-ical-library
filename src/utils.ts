@@ -48,8 +48,6 @@ for (const [name, entry] of Object.entries(tzDb.db.Etc as ZoneMap)) {
 const syntheticOffsets = new Map([
   ['GMT+0530', '+0530'],
   ['GMT+0545', '+0545'],
-  ['UTC-13', '-1300'],
-  ['UTC-14', '-1400'],
 ]);
 export const fixedZoneNames = [...fixedAliases.keys(), ...syntheticOffsets.keys()];
 

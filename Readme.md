@@ -75,7 +75,7 @@ Use `tzlib_get_timezones()` to retrieve a list of all available time zone string
 You can pass `true` to retrieve a JSON formatted string instead of an array.  
 For CommonJS, you would use `tzLib.tzlib_get_timezones()`.
 
-For India Standard Time, use `Asia/Kolkata` or the library alias `IST`. Both use Kolkata's regional history for offset lookup. The catalog lists identifiers, not display names. For fixed offsets, use `UTC-14` through `UTC-1` or `UTC+1` through `UTC+14`. The signs describe the actual UTC offset (`UTC+2` is `Etc/GMT-2`). `UTC-13` and `UTC-14` use library-defined rules because IANA has no equivalent `Etc/GMT` entries. `UTC+0` and `UTC-0` both map to `Etc/GMT`, and existing UTC and GMT identifiers are unchanged. `UTC+5:30` maps to fixed `GMT+0530`, not to Kolkata.
+For India Standard Time, use `Asia/Kolkata` or the library alias `IST`. Both use Kolkata's regional history for offset lookup. The catalog lists identifiers, not display names. For fixed offsets, use `UTC-12` through `UTC-1` or `UTC+1` through `UTC+14`. The signs describe the actual UTC offset (`UTC+2` is `Etc/GMT-2`). `UTC+0` and `UTC-0` both map to `Etc/GMT`, and existing UTC and GMT identifiers are unchanged. `UTC+5:30` maps to fixed `GMT+0530`, not to Kolkata.
 
 For Nepal Time, use `Asia/Kathmandu` or `NPT` to follow the region's history (for example, `+05:30` in 1985). Use `UTC+05:45` (also accepted as `UTC+5:45`) for a fixed offset of `+05:45` on every date.
 

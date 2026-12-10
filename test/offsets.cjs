@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { fixedAliases } = require('./alias-cases.cjs');
+const { fixedAliases, rejectedAliases } = require('./alias-cases.cjs');
 
 async function main() {
   const commonjs = require('../dist/cjs/index.js');
@@ -88,6 +88,11 @@ async function main() {
     const originalError = console.error;
     console.error = () => {};
     try {
+      for (const zone of rejectedAliases) {
+        assert.equal(api.tzlib_get_offset(zone, '2026-07-14', '00:15'), '', `${name}: reject ${zone} offset`);
+        assert.equal(api.tzlib_get_ical_block(zone), '', `${name}: reject ${zone} VTIMEZONE`);
+        assert.ok(!api.tzlib_get_timezones().includes(zone), `${name}: exclude ${zone} from catalog`);
+      }
       for (const [zone, date, time] of [
         ['Invalid/Zone', '2021-01-01', '12:00'],
         ['america/new_york', '2021-01-01', '12:00'],
