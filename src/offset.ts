@@ -1,6 +1,5 @@
 import coverage from './db/offset-coverage.json';
 import { bundled_model } from './bundled-offset';
-import { fixedZoneNames } from './utils';
 
 const ranges = new Map(coverage.ranges.flatMap(([start, end, names]) => names.split('|').map((name) => [name, [start, end]] as const)));
 const correctionGroups: Record<string, number[][]> = coverage.corrections;
@@ -36,12 +35,15 @@ export function get_offset(timeZone: string, fallbackZone: string, content: stri
     return '';
   }
   wallDate.setUTCHours(hour, minute, 0, 0);
+  // These artificial aliases explicitly inherit their target's coverage and
+  // history. ICU may accept IST with a different meaning, so don't try it first.
+  if (timeZone === 'IST' || timeZone === 'NPT') timeZone = fallbackZone;
   const range = ranges.get(timeZone);
   const certified = range && isoDate >= range[0] && isoDate < range[1];
   const model = bundled_model(content, certified ? corrections.get(timeZone) : undefined);
   const bundled = () => format(model?.wall(wallDate.getTime()) ?? NaN);
-  // Library-defined fixed zones use the same rules on every valid date and host.
-  if (fixedZoneNames.includes(timeZone)) return bundled();
+  // Signed UTC aliases and generated fractional GMT zones never use ICU.
+  if (/^(?:UTC[+-]|GMT\+\d{4}$)/.test(timeZone)) return bundled();
   if (certified) {
     const result = bundled();
     if (result) return result;

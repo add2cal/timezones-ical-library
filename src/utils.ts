@@ -30,27 +30,6 @@ function enrich_details(string: string): string {
   return string;
 }
 
-const fixedAliases = new Map<string, string>([
-  ['UTC+0', 'Etc/GMT'],
-  ['UTC-0', 'Etc/GMT'],
-  ['UTC+5:30', 'GMT+0530'],
-  ['UTC+05:45', 'GMT+0545'],
-  ['UTC+5:45', 'GMT+0545'],
-]);
-for (const [name, entry] of Object.entries(tzDb.db.Etc as ZoneMap)) {
-  if (!/^GMT[+-][1-9]\d*$/.test(name) || !Array.isArray(entry)) continue;
-  // Etc/GMT identifiers use POSIX signs. Use the actual VTIMEZONE offset instead.
-  const rule = enrich_details(tzDb.details[entry[1]]);
-  const offset = rule.match(/TZOFFSETFROM:(([+-])(\d{2})00)<br>TZOFFSETTO:\1<br>/);
-  if (offset && !/BEGIN:DAYLIGHT|RRULE/.test(rule)) fixedAliases.set(`UTC${offset[2]}${Number(offset[3])}`, `Etc/${name}`);
-}
-// IANA has no Etc/GMT equivalent for these offsets.
-const syntheticOffsets = new Map([
-  ['GMT+0530', '+0530'],
-  ['GMT+0545', '+0545'],
-]);
-export const fixedZoneNames = [...fixedAliases.keys(), ...syntheticOffsets.keys()];
-
 // function to map back ical location (TZID and X-LIC-LOCATION) database data
 function map_db_data(dbData: ZonesDb): ZoneMap {
   const raw = dbData.db;
@@ -101,12 +80,6 @@ function map_db_data(dbData: ZonesDb): ZoneMap {
 
 // function to get the time zone content from the internal database
 export function get_tz_content(tzName: string): string[] | string {
-  tzName = fixedAliases.get(tzName) ?? tzName;
-  const offset = syntheticOffsets.get(tzName);
-  if (offset) {
-    // Keep the synthetic fixed rule separate from the source-certified IANA data.
-    return [tzName, `19700101T000000Z<br>BEGIN:STANDARD<br>TZNAME:${offset}<br>TZOFFSETFROM:${offset}<br>TZOFFSETTO:${offset}<br>DTSTART:19700101T000000<br>END:STANDARD<br>`];
-  }
   const tzDbZones = map_db_data(tzDb);
   // get time zone parts
   const nameParts = tzName.split('/');

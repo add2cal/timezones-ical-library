@@ -162,13 +162,17 @@ async function main() {
           if (target === 'GMT+0530') assert.equal(api.tzlib_get_offset(target, '1900-01-01', '12:00'), offset);
         }
         assert.deepEqual(calls, [], 'fixed aliases never consult Intl');
-        for (const date of ['1900-01-01', '2026-07-01']) {
-          assert.equal(api.tzlib_get_offset('IST', date, '12:00'), api.tzlib_get_offset('Asia/Kolkata', date, '12:00'), `IST matches Kolkata with ${mode} Intl`);
+        for (const [alias, target, date] of [
+          ['IST', 'Asia/Kolkata', '1900-01-01'],
+          ['NPT', 'Asia/Kathmandu', '1985-12-31'],
+        ]) {
+          calls = [];
+          assert.equal(api.tzlib_get_offset(alias, date, '12:00'), api.tzlib_get_offset(target, date, '12:00'), `${alias} matches ${target} with ${mode} Intl`);
+          assert.ok(
+            calls.every((zone) => zone === target),
+            `${alias} never reaches Intl as an abbreviation`,
+          );
         }
-        assert.ok(
-          calls.every((zone) => zone === 'Asia/Kolkata'),
-          'IST never uses an ambiguous runtime abbreviation',
-        );
         calls = [];
         assert.equal(api.tzlib_get_offset('America/New_York', '2021-07-01', '12:00'), '-0400', `covered ignores ${mode} Intl`);
         assert.equal(api.tzlib_get_offset('America/Sao_Paulo', '2021-01-01', '12:00'), '-0300', 'formerly-DST coverage');

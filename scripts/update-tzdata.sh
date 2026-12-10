@@ -101,20 +101,7 @@ NODE
   mkdir ../db
   "$MAKE" -B -s CC="$CC" "LIBICAL_CFLAGS=$(pkg-config --cflags libical)" "LIBICAL_LDADD=$(pkg-config --libs libical)"
   ./vzic --olson-dir tzdata --output-dir output
-  # create artificial aliases for common US timezone abbreviations that are
-  # not part of the official IANA database (PT, MT, CT, ET) by symlinking
-  # them to their closest top-level IANA equivalents
-  echo "🔗 Creating artificial aliases (PT, MT, CT, ET) ..."
-  cd output
-  for pair in "PT:PST8PDT" "MT:MST7MDT" "CT:CST6CDT" "ET:EST5EDT"; do
-    alias_name="${pair%%:*}"
-    target_name="${pair##*:}"
-    if [ -f "${target_name}.ics" ] && [ ! -e "${alias_name}.ics" ]; then
-      ln -s "${target_name}.ics" "${alias_name}.ics"
-      echo "  ${alias_name} -> ${target_name}"
-    fi
-  done
-  cd ..
+  sh ../../scripts/tz-aliases.sh output
   cd ..
   node ../scripts/db-generator.js
   # Stage coverage before cleanup. A failed comparison must not publish metadata.
@@ -134,6 +121,8 @@ NODE
   echo "✨ Creating API data ..."
   rm -rf "$API_DIR"
   mkdir "$API_DIR"
+  # The Pages artifact recreates these exact paths; Git checkouts stay portable.
+  rm output/UTC*:*.ics
   # POSIX -R/-L also materializes nested alias links on BSD and GNU cp alike.
   cp -RL output/. "$API_DIR"/
   # move ../db/zones.json to ../../demo/public/api/zones.json

@@ -13,17 +13,11 @@
  */
 
 import tzDbData from './db/zonesdb.json';
-import { get_tz_content, escapeRegExp, fixedZoneNames } from './utils';
+import { get_tz_content, escapeRegExp } from './utils';
 import { get_offset } from './offset';
 import { ZonesDb, ZoneMap, ZoneEntry } from './types';
 
 const tzDb: ZonesDb = tzDbData as unknown as ZonesDb;
-// Resolve library-only regional aliases before both block and history lookup.
-// Do not apply this to IANA links, which can have their own offset history.
-const regionalAliases = new Map([
-  ['IST', 'Asia/Kolkata'],
-  ['NPT', 'Asia/Kathmandu'],
-]);
 
 export type JsonString<_T = unknown> = string;
 
@@ -32,7 +26,6 @@ export function tzlib_get_ical_block(tzName: string): string[] | string;
 export function tzlib_get_ical_block(tzName: string, jsonType: false): string[] | string;
 export function tzlib_get_ical_block(tzName: string, jsonType: true): JsonString<[string, string]>;
 export function tzlib_get_ical_block(tzName: string, jsonType: boolean = false): string[] | string {
-  tzName = regionalAliases.get(tzName) ?? tzName;
   const tzBlock = get_tz_content(tzName);
   // get_tz_content returns string[] | string (empty string on error)
   // Check if it returned an array and has the second element
@@ -62,7 +55,6 @@ export function tzlib_get_ical_block(tzName: string, jsonType: boolean = false):
 
 // PROVIDING THE OFFSET BASED ON A GIVEN DATE AND TIME (YYYY-MM-DD and hh:mm as per ISO-8601).
 export function tzlib_get_offset(tzName: string, isoDate: string, isoTime: string): string {
-  tzName = regionalAliases.get(tzName) ?? tzName;
   const tzBlock = get_tz_content(tzName);
   if (typeof tzBlock === 'string' || tzBlock[1] == null || tzBlock[1] == '') {
     return '';
@@ -122,7 +114,6 @@ export function tzlib_get_timezones(jsonType: boolean = false): string[] | strin
     }
   };
   traverse_db(tzDbZones);
-  zoneNames.push(...fixedZoneNames, ...regionalAliases.keys());
   // return
   if (jsonType) {
     return JSON.stringify(zoneNames);

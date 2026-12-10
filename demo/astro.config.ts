@@ -5,8 +5,6 @@ import vue from '@astrojs/vue';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 import astroExpressiveCode from 'astro-expressive-code';
-import { readFile, writeFile } from 'node:fs/promises';
-import { tzlib_get_ical_block, tzlib_get_timezones } from 'timezones-ical-library';
 
 // Shared SVGO config used by the experimental svgOptimizer and astro-icon.
 const svgoConfig: Config = {
@@ -82,29 +80,6 @@ export default defineConfig({
   },
 
   integrations: [
-    {
-      name: 'supplemental-zone-ics',
-      hooks: {
-        'astro:build:done': async ({ dir }) => {
-          const names = tzlib_get_timezones();
-          if (!Array.isArray(names)) throw new Error('Expected the time zone catalog as an array');
-          const catalogPath = new URL('./api/zones.json', dir);
-          // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed path in Astro's build directory
-          const existingNames = new Set<string>(JSON.parse(await readFile(catalogPath, 'utf8')));
-          // Emit library-only entries without changing the generated IANA files in the checkout.
-          for (const zone of names) {
-            if (existingNames.has(zone)) continue;
-            const block = tzlib_get_ical_block(zone);
-            if (!Array.isArray(block)) throw new Error(`Missing VTIMEZONE for ${zone}`);
-            // eslint-disable-next-line security/detect-non-literal-fs-filename -- zones come from the bundled catalog
-            await writeFile(new URL(`./api/${zone}.ics`, dir), `${block[0]}\r\n`);
-          }
-          names.sort((a, b) => a.localeCompare(b));
-          // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed path in Astro's build directory
-          await writeFile(catalogPath, JSON.stringify(names, null, 2));
-        },
-      },
-    },
     vue(),
     sitemap(),
     icon({
