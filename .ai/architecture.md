@@ -20,7 +20,7 @@ This explicit flow installs system build dependencies through existing Homebrew 
 
 The maintainer updater adds library-defined aliases to `vzic` output before DB and API generation. Signed UTC hour aliases link to the corresponding `Etc/GMT` files (whose POSIX signs are reversed). Only the two fractional offsets without IANA targets get synthetic rules. All signed UTC aliases use their bundled rules. Colon-bearing aliases enter the database and API catalog during generation, but their ICS files are copied to the exact public paths only at Pages publication; no colon-bearing files are tracked.
 
-VTIMEZONE exports and static ICS remain compact recurring-rule summaries, not complete historical transition databases. Generated `IST` and `NPT` entries link to `Asia/Kolkata` and `Asia/Kathmandu`; their mapped identities are used for coverage and Intl, even if ICU recognizes the abbreviation. Offset lookup in `src/offset.ts` uses this policy:
+VTIMEZONE exports and static ICS remain compact recurring-rule summaries, not complete historical transition databases. Generated `IST`, `NPT` and `IDT` entries link to `Asia/Kolkata`, `Asia/Kathmandu` and `Asia/Jerusalem`, respectively; their mapped identities are used for coverage and Intl, even if ICU recognizes the abbreviation. Offset lookup in `src/offset.ts` uses this policy:
 
 1. Within the requested name's certified date range, evaluate bundled rules and any source corrections using UTC arithmetic (`src/bundled-offset.ts`).
 2. Outside coverage, use runtime `Intl.DateTimeFormat` history for the requested name. Only the artificial PT/MT/CT/ET abbreviations may inherit mapped-city history if ICU rejects them.
