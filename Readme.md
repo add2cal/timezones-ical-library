@@ -75,7 +75,7 @@ Use `tzlib_get_timezones()` to retrieve a list of all available time zone string
 You can pass `true` to retrieve a JSON formatted string instead of an array.  
 For CommonJS, you would use `tzLib.tzlib_get_timezones()`.
 
-For India Standard Time, look up `Asia/Kolkata`. The catalog lists identifiers, not display names. If you want a fixed offset without regional history or daylight-saving changes, `UTC+2` uses `Etc/GMT-2` (`+0200`) and `UTC+5:30` uses `GMT+0530` (`+0530`).
+For India Standard Time, use `Asia/Kolkata` or the library alias `IST`. Both use Kolkata's regional history for offset lookup. The catalog lists identifiers, not display names. For fixed offsets, use `UTC-14` through `UTC-1` or `UTC+1` through `UTC+14`. The signs describe the actual UTC offset (`UTC+2` is `Etc/GMT-2`). `UTC-13` and `UTC-14` use library-defined rules because IANA has no equivalent `Etc/GMT` entries. `UTC+0` and `UTC-0` both map to `Etc/GMT`, and existing UTC and GMT identifiers are unchanged. `UTC+5:30` maps to fixed `GMT+0530`, not to Kolkata.
 
 #### B. Get the iCal time zone block
 
@@ -167,7 +167,7 @@ https://tz.add-to-calendar-technology.com/api/{{zoneName}}.ics
 With `{{zoneName}}` being your time zone.  
 So, for New York, this would be [https://tz.add-to-calendar-technology.com/api/America/New_York.ics](https://tz.add-to-calendar-technology.com/api/America/New_York.ics).
 
-For fixed offsets, use the literal path segments in `/api/UTC+2.ics` and `/api/UTC+5:30.ics`.
+Use literal path segments for fixed offsets, for example `/api/UTC-12.ics`, `/api/UTC+2.ics`, or `/api/UTC+5:30.ics`. `/api/IST.ics` returns the `Asia/Kolkata` block.
 
 **This is case sensitive!**
 

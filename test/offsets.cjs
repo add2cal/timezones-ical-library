@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { fixedAliases } = require('./alias-cases.cjs');
 
 async function main() {
   const commonjs = require('../dist/cjs/index.js');
@@ -47,15 +48,15 @@ async function main() {
     ['CST6CDT', '2021-07-01', '12:00', '-0500'],
     ['Etc/GMT+5', '2021-01-01', '12:00', '-0500'],
     ['GMT0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT+0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT-0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT0', '2021-01-01', '00:00', '+0000'],
     ['UTC', '0099-01-01', '00:00', '+0000'],
     ['UTC', '0001-01-01', '00:00', '+0000'],
     ['UTC', '9999-12-31', '23:59', '+0000'],
     ['UTC', '2000-02-29', '23:59', '+0000'],
   ];
-  const fixedAliases = [
-    ['UTC+2', 'Etc/GMT-2', '+0200'],
-    ['UTC+5:30', 'GMT+0530', '+0530'],
-  ];
+
   for (const [name, api] of [
     ['CJS', commonjs],
     ['ESM', esm],
@@ -75,6 +76,10 @@ async function main() {
     }
     assert.ok(api.tzlib_get_timezones().includes('Asia/Kolkata'));
     assert.match(api.tzlib_get_ical_block('Asia/Kolkata')[0], /TZNAME:IST\r\n/);
+    assert.ok(api.tzlib_get_timezones().includes('IST'), `${name}: catalog lists IST`);
+    assert.deepEqual(api.tzlib_get_ical_block('IST'), api.tzlib_get_ical_block('Asia/Kolkata'));
+    assert.equal(api.tzlib_get_offset('IST', '1900-01-01', '12:00'), '+0521');
+    assert.equal(api.tzlib_get_offset('IST', '2026-07-01', '12:00'), '+0530');
     const originalError = console.error;
     console.error = () => {};
     try {
@@ -147,6 +152,14 @@ async function main() {
           if (target === 'GMT+0530') assert.equal(api.tzlib_get_offset(target, '1900-01-01', '12:00'), offset);
         }
         assert.deepEqual(calls, [], 'fixed aliases never consult Intl');
+        for (const date of ['1900-01-01', '2026-07-01']) {
+          assert.equal(api.tzlib_get_offset('IST', date, '12:00'), api.tzlib_get_offset('Asia/Kolkata', date, '12:00'), `IST matches Kolkata with ${mode} Intl`);
+        }
+        assert.ok(
+          calls.every((zone) => zone === 'Asia/Kolkata'),
+          'IST never uses an ambiguous runtime abbreviation',
+        );
+        calls = [];
         assert.equal(api.tzlib_get_offset('America/New_York', '2021-07-01', '12:00'), '-0400', `covered ignores ${mode} Intl`);
         assert.equal(api.tzlib_get_offset('America/Sao_Paulo', '2021-01-01', '12:00'), '-0300', 'formerly-DST coverage');
         assert.equal(api.tzlib_get_offset('Pacific/Chatham', '2021-09-26', '02:45'), '+1345', 'transition minutes and gap');

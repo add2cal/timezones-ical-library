@@ -1,11 +1,7 @@
 import tzDbData from './db/zonesdb.json';
-import fixedOffsets from './fixed-offsets.json';
 import { ZonesDb, ZoneMap, ZoneEntry } from './types';
 
 const tzDb: ZonesDb = tzDbData as unknown as ZonesDb;
-const fixedAliases = new Map<string, string>(Object.entries(fixedOffsets.aliases));
-const { id: halfHourId, offset: halfHourOffset } = fixedOffsets.halfHour;
-export const fixedZoneNames = [...fixedAliases.keys(), halfHourId];
 
 // helper function to escape special regex characters
 export function escapeRegExp(string: string): string {
@@ -33,6 +29,26 @@ function enrich_details(string: string): string {
   }
   return string;
 }
+
+const fixedAliases = new Map<string, string>([
+  ['UTC+0', 'Etc/GMT'],
+  ['UTC-0', 'Etc/GMT'],
+  ['UTC+5:30', 'GMT+0530'],
+]);
+for (const [name, entry] of Object.entries(tzDb.db.Etc as ZoneMap)) {
+  if (!/^GMT[+-][1-9]\d*$/.test(name) || !Array.isArray(entry)) continue;
+  // Etc/GMT identifiers use POSIX signs. Use the actual VTIMEZONE offset instead.
+  const rule = enrich_details(tzDb.details[entry[1]]);
+  const offset = rule.match(/TZOFFSETFROM:(([+-])(\d{2})00)<br>TZOFFSETTO:\1<br>/);
+  if (offset && !/BEGIN:DAYLIGHT|RRULE/.test(rule)) fixedAliases.set(`UTC${offset[2]}${Number(offset[3])}`, `Etc/${name}`);
+}
+// IANA has no Etc/GMT equivalent for these offsets.
+const syntheticOffsets = new Map([
+  ['GMT+0530', '+0530'],
+  ['UTC-13', '-1300'],
+  ['UTC-14', '-1400'],
+]);
+export const fixedZoneNames = [...fixedAliases.keys(), ...syntheticOffsets.keys()];
 
 // function to map back ical location (TZID and X-LIC-LOCATION) database data
 function map_db_data(dbData: ZonesDb): ZoneMap {
@@ -85,9 +101,10 @@ function map_db_data(dbData: ZonesDb): ZoneMap {
 // function to get the time zone content from the internal database
 export function get_tz_content(tzName: string): string[] | string {
   tzName = fixedAliases.get(tzName) ?? tzName;
-  if (tzName === halfHourId) {
+  const offset = syntheticOffsets.get(tzName);
+  if (offset) {
     // Keep the synthetic fixed rule separate from the source-certified IANA data.
-    return [halfHourId, `19700101T000000Z<br>BEGIN:STANDARD<br>TZNAME:${halfHourOffset}<br>TZOFFSETFROM:${halfHourOffset}<br>TZOFFSETTO:${halfHourOffset}<br>DTSTART:19700101T000000<br>END:STANDARD<br>`];
+    return [tzName, `19700101T000000Z<br>BEGIN:STANDARD<br>TZNAME:${offset}<br>TZOFFSETFROM:${offset}<br>TZOFFSETTO:${offset}<br>DTSTART:19700101T000000<br>END:STANDARD<br>`];
   }
   const tzDbZones = map_db_data(tzDb);
   // get time zone parts
