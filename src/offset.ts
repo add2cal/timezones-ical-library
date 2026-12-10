@@ -37,7 +37,7 @@ export function get_offset(timeZone: string, fallbackZone: string, content: stri
   wallDate.setUTCHours(hour, minute, 0, 0);
   // These artificial aliases explicitly inherit their target's coverage and
   // history. ICU may accept IST with a different meaning, so don't try it first.
-  if (timeZone === 'IST' || timeZone === 'NPT') timeZone = fallbackZone;
+  if (timeZone === 'IST' || timeZone === 'NPT' || timeZone === 'IDT') timeZone = fallbackZone;
   const range = ranges.get(timeZone);
   const certified = range && isoDate >= range[0] && isoDate < range[1];
   const model = bundled_model(content, certified ? corrections.get(timeZone) : undefined);

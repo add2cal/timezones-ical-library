@@ -79,6 +79,8 @@ For India Standard Time, use `Asia/Kolkata` or the library alias `IST`. Both use
 
 For Nepal Time, use `Asia/Kathmandu` or `NPT` to follow the region's history (for example, `+05:30` in 1985). Use `UTC+05:45` (also accepted as `UTC+5:45`) for a fixed offset of `+05:45` on every date.
 
+`IDT` is an alias for `Asia/Jerusalem`, not a fixed `+03:00` offset. It follows Jerusalem's regional rules, including standard time in winter.
+
 #### B. Get the iCal time zone block
 
 Use the `tzlib_get_ical_block(tzName)` function to return the proper iCal VTIMEZONE block for a given time zone string (tzName).  
@@ -169,7 +171,7 @@ https://tz.add-to-calendar-technology.com/api/{{zoneName}}.ics
 With `{{zoneName}}` being your time zone.  
 So, for New York, this would be [https://tz.add-to-calendar-technology.com/api/America/New_York.ics](https://tz.add-to-calendar-technology.com/api/America/New_York.ics).
 
-Use literal path segments for fixed offsets, for example `/api/UTC-12.ics`, `/api/UTC+2.ics`, or `/api/UTC+05:45.ics`. `/api/IST.ics` and `/api/NPT.ics` return the `Asia/Kolkata` and `Asia/Kathmandu` blocks, respectively.
+Use literal path segments for fixed offsets, for example `/api/UTC-12.ics`, `/api/UTC+2.ics`, or `/api/UTC+05:45.ics`. `/api/IST.ics`, `/api/NPT.ics` and `/api/IDT.ics` return the `Asia/Kolkata`, `Asia/Kathmandu` and `Asia/Jerusalem` blocks, respectively.
 
 **This is case sensitive!**
 
