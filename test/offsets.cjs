@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { fixedAliases, rejectedAliases } = require('./alias-cases.cjs');
 
 async function main() {
   const commonjs = require('../dist/cjs/index.js');
@@ -47,11 +48,15 @@ async function main() {
     ['CST6CDT', '2021-07-01', '12:00', '-0500'],
     ['Etc/GMT+5', '2021-01-01', '12:00', '-0500'],
     ['GMT0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT+0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT-0', '2021-01-01', '00:00', '+0000'],
+    ['Etc/GMT0', '2021-01-01', '00:00', '+0000'],
     ['UTC', '0099-01-01', '00:00', '+0000'],
     ['UTC', '0001-01-01', '00:00', '+0000'],
     ['UTC', '9999-12-31', '23:59', '+0000'],
     ['UTC', '2000-02-29', '23:59', '+0000'],
   ];
+
   for (const [name, api] of [
     ['CJS', commonjs],
     ['ESM', esm],
@@ -61,9 +66,39 @@ async function main() {
     for (const [zone, date, time, expected] of cases) {
       assert.equal(api.tzlib_get_offset(zone, date, time), expected, `${name}: ${zone} ${date} ${time} in host ${process.env.TZ}`);
     }
+    for (const [alias, target, offset] of fixedAliases) {
+      assert.ok(api.tzlib_get_timezones().includes(alias), `${name}: catalog lists ${alias}`);
+      const block = api.tzlib_get_ical_block(alias);
+      assert.deepEqual(block, api.tzlib_get_ical_block(target), `${name}: ${alias} matches ${target}`);
+      assert.equal(block[1], `TZID=${target}`);
+      assert.ok(block[0].includes(`TZOFFSETFROM:${offset}\r\nTZOFFSETTO:${offset}\r\n`));
+      assert.doesNotMatch(block[0], /BEGIN:DAYLIGHT|RRULE/);
+    }
+    assert.ok(api.tzlib_get_timezones().includes('Asia/Kolkata'));
+    assert.match(api.tzlib_get_ical_block('Asia/Kolkata')[0], /TZNAME:IST\r\n/);
+    assert.ok(api.tzlib_get_timezones().includes('IST'), `${name}: catalog lists IST`);
+    assert.deepEqual(api.tzlib_get_ical_block('IST'), api.tzlib_get_ical_block('Asia/Kolkata'));
+    assert.equal(api.tzlib_get_offset('IST', '1900-01-01', '12:00'), '+0521');
+    assert.equal(api.tzlib_get_offset('IST', '2026-07-01', '12:00'), '+0530');
+    assert.ok(api.tzlib_get_timezones().includes('NPT'), `${name}: catalog lists NPT`);
+    assert.deepEqual(api.tzlib_get_ical_block('NPT'), api.tzlib_get_ical_block('Asia/Kathmandu'));
+    assert.equal(api.tzlib_get_offset('NPT', '1985-12-31', '23:59'), '+0530');
+    assert.equal(api.tzlib_get_offset('NPT', '1986-01-01', '00:15'), '+0545');
+    assert.equal(api.tzlib_get_offset('NPT', '2026-07-01', '12:00'), '+0545');
+    assert.ok(api.tzlib_get_timezones().includes('IDT'), `${name}: catalog lists IDT`);
+    assert.deepEqual(api.tzlib_get_ical_block('IDT'), api.tzlib_get_ical_block('Asia/Jerusalem'));
+    for (const [date, expected] of [['2026-01-01', '+0200'], ['2026-07-01', '+0300']]) {
+      assert.equal(api.tzlib_get_offset('IDT', date, '12:00'), expected);
+      assert.equal(api.tzlib_get_offset('IDT', date, '12:00'), api.tzlib_get_offset('Asia/Jerusalem', date, '12:00'));
+    }
     const originalError = console.error;
     console.error = () => {};
     try {
+      for (const zone of rejectedAliases) {
+        assert.equal(api.tzlib_get_offset(zone, '2026-07-14', '00:15'), '', `${name}: reject ${zone} offset`);
+        assert.equal(api.tzlib_get_ical_block(zone), '', `${name}: reject ${zone} VTIMEZONE`);
+        assert.ok(!api.tzlib_get_timezones().includes(zone), `${name}: exclude ${zone} from catalog`);
+      }
       for (const [zone, date, time] of [
         ['Invalid/Zone', '2021-01-01', '12:00'],
         ['america/new_york', '2021-01-01', '12:00'],
@@ -125,6 +160,26 @@ async function main() {
     global.Intl = mocked;
     try {
       for (const api of apis) {
+        calls = [];
+        for (const [alias, target, offset] of fixedAliases) {
+          for (const date of ['0001-01-01', '2026-01-01', '2026-07-01', '9999-12-31']) {
+            assert.equal(api.tzlib_get_offset(alias, date, '12:00'), offset, `${alias} on ${date} with ${mode} Intl`);
+          }
+          if (target === 'GMT+0530') assert.equal(api.tzlib_get_offset(target, '1900-01-01', '12:00'), offset);
+        }
+        assert.deepEqual(calls, [], 'fixed aliases never consult Intl');
+        for (const [alias, target, date] of [
+          ['IST', 'Asia/Kolkata', '1900-01-01'],
+          ['NPT', 'Asia/Kathmandu', '1985-12-31'],
+          ['IDT', 'Asia/Jerusalem', '2000-01-01'],
+        ]) {
+          calls = [];
+          assert.equal(api.tzlib_get_offset(alias, date, '12:00'), api.tzlib_get_offset(target, date, '12:00'), `${alias} matches ${target} with ${mode} Intl`);
+          assert.ok(
+            calls.every((zone) => zone === target),
+            `${alias} never reaches Intl as an abbreviation`,
+          );
+        }
         calls = [];
         assert.equal(api.tzlib_get_offset('America/New_York', '2021-07-01', '12:00'), '-0400', `covered ignores ${mode} Intl`);
         assert.equal(api.tzlib_get_offset('America/Sao_Paulo', '2021-01-01', '12:00'), '-0300', 'formerly-DST coverage');
@@ -190,6 +245,9 @@ async function main() {
           ]) {
             diagnostics.length = 0;
             assert.equal(api.tzlib_get_offset('UTC', date, time), '');
+            assert.deepEqual(diagnostics, [[`offset calculation failed: ${field} misspelled [-> ${format}]`]]);
+            diagnostics.length = 0;
+            assert.equal(api.tzlib_get_offset('UTC+5:30', date, time), '');
             assert.deepEqual(diagnostics, [[`offset calculation failed: ${field} misspelled [-> ${format}]`]]);
           }
           assert.deepEqual(calls, [], 'invalid input never reaches either lookup tier');
