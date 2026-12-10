@@ -17,8 +17,14 @@ jobs:
         with:
           node-version: '24'
       - name: Generate and certify from IANA 2026f
+        shell: bash
         run: |
-          sh scripts/update-tzdata.sh 2026f
+          if ! sh scripts/update-tzdata.sh 2026f 2>&1 | tee "$RUNNER_TEMP/generation.log"; then
+            message=$(tail -n 15 "$RUNNER_TEMP/generation.log")
+            message=${message//%/%25}
+            printf '::error::%s\n' "${message//$'\n'/%0A}"
+            exit 1
+          fi
           node - <<'NODE'
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
