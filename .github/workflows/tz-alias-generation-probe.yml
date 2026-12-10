@@ -76,9 +76,9 @@ jobs:
           npm test
           git add -- src/db demo/public/api
           git diff --cached --binary > "$RUNNER_TEMP/generated.patch"
-          {
-            printf '### Generated timezone data patch (gzip + base64)\n\n```text\nTZ_PATCH_BEGIN\n'
-            gzip -n -c "$RUNNER_TEMP/generated.patch" | base64
-            printf 'TZ_PATCH_END\n```\n'
-            sha256sum "$RUNNER_TEMP/generated.patch" | cut -d' ' -f1
-          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: generated-tz-aliases
+          path: ${{ runner.temp }}/generated.patch
+          if-no-files-found: error
+          retention-days: 7
