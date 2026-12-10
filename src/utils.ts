@@ -34,6 +34,8 @@ const fixedAliases = new Map<string, string>([
   ['UTC+0', 'Etc/GMT'],
   ['UTC-0', 'Etc/GMT'],
   ['UTC+5:30', 'GMT+0530'],
+  ['UTC+05:45', 'GMT+0545'],
+  ['UTC+5:45', 'GMT+0545'],
 ]);
 for (const [name, entry] of Object.entries(tzDb.db.Etc as ZoneMap)) {
   if (!/^GMT[+-][1-9]\d*$/.test(name) || !Array.isArray(entry)) continue;
@@ -45,6 +47,7 @@ for (const [name, entry] of Object.entries(tzDb.db.Etc as ZoneMap)) {
 // IANA has no Etc/GMT equivalent for these offsets.
 const syntheticOffsets = new Map([
   ['GMT+0530', '+0530'],
+  ['GMT+0545', '+0545'],
   ['UTC-13', '-1300'],
   ['UTC-14', '-1400'],
 ]);

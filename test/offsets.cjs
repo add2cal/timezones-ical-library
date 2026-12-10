@@ -80,6 +80,11 @@ async function main() {
     assert.deepEqual(api.tzlib_get_ical_block('IST'), api.tzlib_get_ical_block('Asia/Kolkata'));
     assert.equal(api.tzlib_get_offset('IST', '1900-01-01', '12:00'), '+0521');
     assert.equal(api.tzlib_get_offset('IST', '2026-07-01', '12:00'), '+0530');
+    assert.ok(api.tzlib_get_timezones().includes('NPT'), `${name}: catalog lists NPT`);
+    assert.deepEqual(api.tzlib_get_ical_block('NPT'), api.tzlib_get_ical_block('Asia/Kathmandu'));
+    assert.equal(api.tzlib_get_offset('NPT', '1985-12-31', '23:59'), '+0530');
+    assert.equal(api.tzlib_get_offset('NPT', '1986-01-01', '00:15'), '+0545');
+    assert.equal(api.tzlib_get_offset('NPT', '2026-07-01', '12:00'), '+0545');
     const originalError = console.error;
     console.error = () => {};
     try {

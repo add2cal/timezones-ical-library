@@ -20,7 +20,10 @@ import { ZonesDb, ZoneMap, ZoneEntry } from './types';
 const tzDb: ZonesDb = tzDbData as unknown as ZonesDb;
 // Resolve library-only regional aliases before both block and history lookup.
 // Do not apply this to IANA links, which can have their own offset history.
-const regionalAliases = new Map([['IST', 'Asia/Kolkata']]);
+const regionalAliases = new Map([
+  ['IST', 'Asia/Kolkata'],
+  ['NPT', 'Asia/Kathmandu'],
+]);
 
 export type JsonString<_T = unknown> = string;
 
