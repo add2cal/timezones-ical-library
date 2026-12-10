@@ -19,3 +19,5 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Run tests
         run: npm ci && npm run test
+      - name: Verify generated static API
+        run: npm run build && node test/static-api.cjs

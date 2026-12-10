@@ -1,5 +1,6 @@
 import coverage from './db/offset-coverage.json';
 import { bundled_model } from './bundled-offset';
+import { fixedZoneNames } from './utils';
 
 const ranges = new Map(coverage.ranges.flatMap(([start, end, names]) => names.split('|').map((name) => [name, [start, end]] as const)));
 const correctionGroups: Record<string, number[][]> = coverage.corrections;
@@ -39,6 +40,8 @@ export function get_offset(timeZone: string, fallbackZone: string, content: stri
   const certified = range && isoDate >= range[0] && isoDate < range[1];
   const model = bundled_model(content, certified ? corrections.get(timeZone) : undefined);
   const bundled = () => format(model?.wall(wallDate.getTime()) ?? NaN);
+  // Library-defined fixed zones use the same rules on every valid date and host.
+  if (fixedZoneNames.includes(timeZone)) return bundled();
   if (certified) {
     const result = bundled();
     if (result) return result;

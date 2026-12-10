@@ -1,7 +1,11 @@
 import tzDbData from './db/zonesdb.json';
+import fixedOffsets from './fixed-offsets.json';
 import { ZonesDb, ZoneMap, ZoneEntry } from './types';
 
 const tzDb: ZonesDb = tzDbData as unknown as ZonesDb;
+const fixedAliases = new Map<string, string>(Object.entries(fixedOffsets.aliases));
+const { id: halfHourId, offset: halfHourOffset } = fixedOffsets.halfHour;
+export const fixedZoneNames = [...fixedAliases.keys(), halfHourId];
 
 // helper function to escape special regex characters
 export function escapeRegExp(string: string): string {
@@ -80,6 +84,11 @@ function map_db_data(dbData: ZonesDb): ZoneMap {
 
 // function to get the time zone content from the internal database
 export function get_tz_content(tzName: string): string[] | string {
+  tzName = fixedAliases.get(tzName) ?? tzName;
+  if (tzName === halfHourId) {
+    // Keep the synthetic fixed rule separate from the source-certified IANA data.
+    return [halfHourId, `19700101T000000Z<br>BEGIN:STANDARD<br>TZNAME:${halfHourOffset}<br>TZOFFSETFROM:${halfHourOffset}<br>TZOFFSETTO:${halfHourOffset}<br>DTSTART:19700101T000000<br>END:STANDARD<br>`];
+  }
   const tzDbZones = map_db_data(tzDb);
   // get time zone parts
   const nameParts = tzName.split('/');

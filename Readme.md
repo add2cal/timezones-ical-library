@@ -75,6 +75,8 @@ Use `tzlib_get_timezones()` to retrieve a list of all available time zone string
 You can pass `true` to retrieve a JSON formatted string instead of an array.  
 For CommonJS, you would use `tzLib.tzlib_get_timezones()`.
 
+For India Standard Time, look up `Asia/Kolkata`. The catalog lists identifiers, not display names. If you want a fixed offset without regional history or daylight-saving changes, `UTC+2` uses `Etc/GMT-2` (`+0200`) and `UTC+5:30` uses `GMT+0530` (`+0530`).
+
 #### B. Get the iCal time zone block
 
 Use the `tzlib_get_ical_block(tzName)` function to return the proper iCal VTIMEZONE block for a given time zone string (tzName).  
@@ -164,6 +166,8 @@ https://tz.add-to-calendar-technology.com/api/{{zoneName}}.ics
 
 With `{{zoneName}}` being your time zone.  
 So, for New York, this would be [https://tz.add-to-calendar-technology.com/api/America/New_York.ics](https://tz.add-to-calendar-technology.com/api/America/New_York.ics).
+
+For fixed offsets, use the literal path segments in `/api/UTC+2.ics` and `/api/UTC+5:30.ics`.
 
 **This is case sensitive!**
 

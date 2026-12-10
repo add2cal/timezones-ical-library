@@ -13,7 +13,7 @@
  */
 
 import tzDbData from './db/zonesdb.json';
-import { get_tz_content, escapeRegExp } from './utils';
+import { get_tz_content, escapeRegExp, fixedZoneNames } from './utils';
 import { get_offset } from './offset';
 import { ZonesDb, ZoneMap, ZoneEntry } from './types';
 
@@ -114,6 +114,7 @@ export function tzlib_get_timezones(jsonType: boolean = false): string[] | strin
     }
   };
   traverse_db(tzDbZones);
+  zoneNames.push(...fixedZoneNames);
   // return
   if (jsonType) {
     return JSON.stringify(zoneNames);

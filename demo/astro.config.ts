@@ -5,6 +5,9 @@ import vue from '@astrojs/vue';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 import astroExpressiveCode from 'astro-expressive-code';
+import { writeFile } from 'node:fs/promises';
+import { tzlib_get_ical_block, tzlib_get_timezones } from 'timezones-ical-library';
+import fixedOffsets from '../src/fixed-offsets.json';
 
 // Shared SVGO config used by the experimental svgOptimizer and astro-icon.
 const svgoConfig: Config = {
@@ -80,6 +83,25 @@ export default defineConfig({
   },
 
   integrations: [
+    {
+      name: 'fixed-offset-ics',
+      hooks: {
+        'astro:build:done': async ({ dir }) => {
+          // Keep the colon out of the checkout. The ./ also prevents URL scheme parsing.
+          for (const zone of [...Object.keys(fixedOffsets.aliases), fixedOffsets.halfHour.id]) {
+            const block = tzlib_get_ical_block(zone);
+            if (!Array.isArray(block)) throw new Error(`Missing VTIMEZONE for ${zone}`);
+            // eslint-disable-next-line security/detect-non-literal-fs-filename -- only checked-in zone names are used
+            await writeFile(new URL(`./api/${zone}.ics`, dir), `${block[0]}\r\n`);
+          }
+          const names = tzlib_get_timezones();
+          if (!Array.isArray(names)) throw new Error('Expected the time zone catalog as an array');
+          names.sort((a, b) => a.localeCompare(b));
+          // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed path in Astro's build directory
+          await writeFile(new URL('./api/zones.json', dir), JSON.stringify(names, null, 2));
+        },
+      },
+    },
     vue(),
     sitemap(),
     icon({

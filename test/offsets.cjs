@@ -52,6 +52,10 @@ async function main() {
     ['UTC', '9999-12-31', '23:59', '+0000'],
     ['UTC', '2000-02-29', '23:59', '+0000'],
   ];
+  const fixedAliases = [
+    ['UTC+2', 'Etc/GMT-2', '+0200'],
+    ['UTC+5:30', 'GMT+0530', '+0530'],
+  ];
   for (const [name, api] of [
     ['CJS', commonjs],
     ['ESM', esm],
@@ -61,6 +65,16 @@ async function main() {
     for (const [zone, date, time, expected] of cases) {
       assert.equal(api.tzlib_get_offset(zone, date, time), expected, `${name}: ${zone} ${date} ${time} in host ${process.env.TZ}`);
     }
+    for (const [alias, target, offset] of fixedAliases) {
+      assert.ok(api.tzlib_get_timezones().includes(alias), `${name}: catalog lists ${alias}`);
+      const block = api.tzlib_get_ical_block(alias);
+      assert.deepEqual(block, api.tzlib_get_ical_block(target), `${name}: ${alias} matches ${target}`);
+      assert.equal(block[1], `TZID=${target}`);
+      assert.ok(block[0].includes(`TZOFFSETFROM:${offset}\r\nTZOFFSETTO:${offset}\r\n`));
+      assert.doesNotMatch(block[0], /BEGIN:DAYLIGHT|RRULE/);
+    }
+    assert.ok(api.tzlib_get_timezones().includes('Asia/Kolkata'));
+    assert.match(api.tzlib_get_ical_block('Asia/Kolkata')[0], /TZNAME:IST\r\n/);
     const originalError = console.error;
     console.error = () => {};
     try {
@@ -126,6 +140,13 @@ async function main() {
     try {
       for (const api of apis) {
         calls = [];
+        for (const [alias, target, offset] of fixedAliases) {
+          for (const date of ['0001-01-01', '2026-01-01', '2026-07-01', '9999-12-31']) {
+            assert.equal(api.tzlib_get_offset(alias, date, '12:00'), offset, `${alias} on ${date} with ${mode} Intl`);
+          }
+          if (target === 'GMT+0530') assert.equal(api.tzlib_get_offset(target, '1900-01-01', '12:00'), offset);
+        }
+        assert.deepEqual(calls, [], 'fixed aliases never consult Intl');
         assert.equal(api.tzlib_get_offset('America/New_York', '2021-07-01', '12:00'), '-0400', `covered ignores ${mode} Intl`);
         assert.equal(api.tzlib_get_offset('America/Sao_Paulo', '2021-01-01', '12:00'), '-0300', 'formerly-DST coverage');
         assert.equal(api.tzlib_get_offset('Pacific/Chatham', '2021-09-26', '02:45'), '+1345', 'transition minutes and gap');
@@ -190,6 +211,9 @@ async function main() {
           ]) {
             diagnostics.length = 0;
             assert.equal(api.tzlib_get_offset('UTC', date, time), '');
+            assert.deepEqual(diagnostics, [[`offset calculation failed: ${field} misspelled [-> ${format}]`]]);
+            diagnostics.length = 0;
+            assert.equal(api.tzlib_get_offset('UTC+5:30', date, time), '');
             assert.deepEqual(diagnostics, [[`offset calculation failed: ${field} misspelled [-> ${format}]`]]);
           }
           assert.deepEqual(calls, [], 'invalid input never reaches either lookup tier');
