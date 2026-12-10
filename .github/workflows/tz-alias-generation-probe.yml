@@ -36,12 +36,49 @@ jobs:
           npm test
       - name: Package generated changes
         run: |
-          # Keep existing API files byte-for-byte; only generation timestamps changed.
+          # Regenerate from the verified, unchanged ICS snapshot to preserve
+          # the existing timestamps in both the library and static outputs.
           git ls-files -z -- 'demo/public/api/*.ics' | git restore --pathspec-from-file=- --pathspec-file-nul
+          mkdir src/vzic/output
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const {execFileSync} = require('node:child_process');
+          const api = 'demo/public/api/';
+          for (const path of execFileSync('git', ['ls-files', '-z', api], {encoding: 'utf8'}).split('\0').filter(path => path.endsWith('.ics'))) {
+            const target = 'src/vzic/output/' + path.slice(api.length);
+            fs.mkdirSync(require('node:path').dirname(target), {recursive: true});
+            fs.writeFileSync(target, fs.readFileSync(path, 'utf8').replace(/\r?\n/g, '\r\n'));
+          }
+          NODE
+          sh scripts/tz-aliases.sh src/vzic/output
+          (cd src && node ../scripts/db-generator.js)
+          rm src/vzic/output/UTC*:*.ics
+          cp -RL src/vzic/output/. demo/public/api/
+          mv src/db/zones.json demo/public/api/zones.json
+          mkdir "$RUNNER_TEMP/source"
+          (
+            . ./scripts/maintainer-env.sh
+            cd "$RUNNER_TEMP/source"
+            for kind in data code; do
+              archive="tz${kind}2026f.tar.gz"
+              download_archive "https://data.iana.org/time-zones/releases/$archive" "$archive"
+              tar -xf "$archive"
+            done
+          )
+          cp src/db/offset-coverage.json "$RUNNER_TEMP/full-coverage.json"
+          sh scripts/generate-coverage.sh 2026f "$RUNNER_TEMP/source" src/db/offset-coverage.json
+          node - "$RUNNER_TEMP/full-coverage.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const {databaseSha256: full, ...before} = require(process.argv[2]);
+          const {databaseSha256: snapshot, ...after} = require('./src/db/offset-coverage.json');
+          assert.deepEqual(after, before);
+          NODE
+          npm test
           git add -- src/db demo/public/api
           git diff --cached --binary > "$RUNNER_TEMP/generated.patch"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: generated-tz-aliases
-          path: ${{ runner.temp }}/generated.patch
-          retention-days: 7
+          {
+            printf '### Generated timezone data patch (gzip + base64)\n\n```text\nTZ_PATCH_BEGIN\n'
+            gzip -n -c "$RUNNER_TEMP/generated.patch" | base64
+            printf 'TZ_PATCH_END\n```\n'
+            sha256sum "$RUNNER_TEMP/generated.patch" | cut -d' ' -f1
+          } >> "$GITHUB_STEP_SUMMARY"
