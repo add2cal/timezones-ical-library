@@ -207,6 +207,7 @@ Copyright (c) [Jens Kuerschner](https://jekuer.com) (Calendarverse GmbH). Licens
 <details>
 <summary>History (without minor changes and fixes)</summary>
 
+- v3.2 : added fixed UTC aliases for whole hours from `UTC-12` through `UTC+14` plus `UTC+5:30` and `UTC+5:45`, and regional aliases `IST` (Kolkata), `NPT` (Kathmandu) and `IDT` (Jerusalem)
 - v3.1 : explicitly guiding edge cases where Microsoft conventions break reality
 - v3.0 : falling back to local libraries for historical offsets; database update (2026f)
 - v2.4 : database update (2026e)
